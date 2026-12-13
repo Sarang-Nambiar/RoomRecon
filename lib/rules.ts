@@ -11,11 +11,15 @@ export type HardFilters = {
   cooking_allowed: boolean | null; owner_staying: boolean | null; aircon: boolean | null;
   utilities_included: boolean | null; visitors_allowed: boolean | null;
   move_in: string | null; // YYYY-MM-DD
+  min_bedrooms: number | null; // 0 = studio
 };
 
 // Place names come from the seed data the database was built from, longest first so "Bukit Batok" beats "Batok".
 const PLACES = [...new Set((seed as { area: string; mrt: string | null }[]).flatMap((l) => [l.area, l.mrt]).filter((p): p is string => Boolean(p)))]
   .sort((a, b) => b.length - a.length);
+
+// Every place a listing can be searched by, for the filter picker.
+export const placeNames = () => [...PLACES].sort((a, b) => a.localeCompare(b));
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
@@ -40,7 +44,7 @@ export function parseHard(input: string, today = new Date()): { filters: HardFil
   };
   const f: HardFilters = {
     max_price: null, min_price: null, area: null, room_type: null, cooking_allowed: null, owner_staying: null,
-    aircon: null, utilities_included: null, visitors_allowed: null, move_in: null,
+    aircon: null, utilities_included: null, visitors_allowed: null, move_in: null, min_bedrooms: null,
   };
 
   // Budget: ranges first, then upper and lower bounds, then a bare dollar amount as a ceiling.
@@ -55,6 +59,10 @@ export function parseHard(input: string, today = new Date()): { filters: HardFil
   const areas: string[] = [];
   for (const p of PLACES) if (take(new RegExp(`\\b${escape(p.toLowerCase())}\\b`))) areas.push(p);
   f.area = areas.length ? areas : null;
+
+  // Bedrooms in the unit: "2 bedroom", "3BR", "studio". Same wording the seed extraction recognises.
+  if ((m = take(/\b(\d+)\s*-?\s*(?:bedrooms?|br)\b/))) f.min_bedrooms = Number(m[1]);
+  else if (take(/\bstudio\b/)) f.min_bedrooms = 0;
 
   // Room type.
   if (take(/\b(?:whole|entire)\s+(?:unit|flat|apartment|house)\b/)) f.room_type = "whole_unit";
@@ -90,6 +98,9 @@ export function parseHard(input: string, today = new Date()): { filters: HardFil
       f.move_in = iso(d < today ? today : d);
     }
   }
+
+  // HDB "4-room" counts the living room, so it says nothing reliable about bedrooms.
+  take(/\b\d\s*-?\s*room\b/);
 
   // Lease lengths aren't filtered on; drop them so they don't look like soft preferences.
   take(/\b\d{1,2}\s*(?:-|\s)?\s*(?:months?|mths?|years?|yrs?)(?:\s+lease)?\b/);

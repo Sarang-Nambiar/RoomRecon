@@ -11,9 +11,10 @@ const LABELS: Record<string, string> = {
   room_type: "Room type", whole_unit: "Whole unit", cooking_allowed: "Cooking allowed", owner_staying: "Owner staying",
   aircon: "Aircon", utilities_included: "Utilities included", visitors_allowed: "Visitors allowed",
   gender_preference: "Gender preference", nationality_preference: "Nationality preference",
-  min_lease_months: "Min lease (months)", earliest_move_in: "Earliest move-in",
+  bedrooms: "Bedrooms in the unit", min_lease_months: "Min lease (months)", earliest_move_in: "Earliest move-in",
 };
-const show = (v: unknown) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v).replace("_", " "));
+const show = (v: unknown, k?: string) =>
+  typeof v === "boolean" ? (v ? "Yes" : "No") : k === "bedrooms" && v === 0 ? "Studio" : String(v).replace("_", " ");
 const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
@@ -57,7 +58,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   <div key={k} className="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[200px_1fr]">
                     <dt className="text-slate">{label}</dt>
                     <dd>
-                      {a?.value == null ? <span className="text-slate">Not stated</span> : <b className="font-semibold capitalize">{show(a.value)}</b>}
+                      {a?.value == null ? <span className="text-slate">Not stated</span> : <b className="font-semibold capitalize">{show(a.value, k)}</b>}
                       {a?.evidence && <span className="mt-0.5 block font-serif italic text-slate">“{a.evidence}”</span>}
                     </dd>
                   </div>

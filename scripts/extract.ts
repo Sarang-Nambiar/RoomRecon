@@ -27,6 +27,7 @@ const Derived = z.object({
   gender_preference: attr(z.enum(["female_only", "male_only", "any"])),
   nationality_preference: attr(z.string()),
   min_lease_months: attr(z.number()),
+  bedrooms: attr(z.number()), // set by rule below, not by the model
   earliest_move_in: attr(z.string()), // YYYY-MM-DD
 });
 
@@ -37,6 +38,15 @@ Use null when the description does not say. room_type is one of whole_unit|maste
 
 type Listing = { title: string; description: string; tags: string[] };
 const listings: Listing[] = JSON.parse(readFileSync("seed/listings.json", "utf8"));
+
+// Bedrooms come from explicit wording only ("3-bedroom", "2BR", "studio"). HDB "4-room" counts the living room, so it is ignored.
+// Same rule as lib/rules.ts and the bedrooms migration.
+function bedrooms(text: string): { value: number | null; evidence: string | null } {
+  const m = text.match(/(\d+)\s*-?\s*(?:bedrooms?|br)\b/i);
+  if (m) return { value: Number(m[1]), evidence: m[0] };
+  const st = text.match(/\bstudio\b/i);
+  return st ? { value: 0, evidence: st[0] } : { value: null, evidence: null };
+}
 
 function mismatches(tags: string[], d: z.infer<typeof Derived>) {
   const out: { attr: string; tagged: string; actual: string; evidence: string | null }[] = [];
@@ -60,6 +70,7 @@ function mismatches(tags: string[], d: z.infer<typeof Derived>) {
 const results = [];
 for (const [i, l] of listings.entries()) {
   const res = await chat_(l);
+  res.bedrooms = bedrooms(`${l.title}. ${l.description}`);
   const emb = await openai.embeddings.create({ model: embed, input: `${l.title}. ${l.description}` });
   const m = mismatches(l.tags, res);
   console.log(`${i + 1}/${listings.length} ${l.title}${m.length ? `  ⚠ ${m.length} mismatch` : ""}`);
