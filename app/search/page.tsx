@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 async function Guard() {
   const { profile } = await getSession();
   if (!profile?.onboarded) redirect("/onboarding");
-  return <SearchPanel places={placeNames()} />;
+  return <SearchPanel places={placeNames()} profile={profile} />;
 }
 
 export default function Search() {

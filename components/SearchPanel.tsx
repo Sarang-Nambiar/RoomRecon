@@ -6,6 +6,8 @@ import ListingCard from "@/components/ListingCard";
 import SearchFilters from "@/components/SearchFilters";
 import { activeFilterCount, NO_FILTERS, type ManualFilters } from "@/lib/filters";
 import PageLoading from "@/components/PageLoading";
+import ProfileSummary from "@/components/ProfileSummary";
+import type { Profile } from "@/lib/types";
 
 const SAMPLES = [
   "Common room near Buona Vista under $1,500, can cook, aircon, moving in Feb, 12 months",
@@ -31,7 +33,7 @@ function understood(o: Extract<SearchOutcome, { kind: "results" }>): string[] {
   ].filter((x): x is string => Boolean(x));
 }
 
-export default function SearchPanel({ places }: { places: string[] }) {
+export default function SearchPanel({ places, profile }: { places: string[]; profile: Profile }) {
   const [q, setQ] = useState("");
   const [out, setOut] = useState<SearchOutcome | null>(null);
   const [filters, setFilters] = useState<ManualFilters>(NO_FILTERS);
@@ -47,7 +49,8 @@ export default function SearchPanel({ places }: { places: string[] }) {
         <h1 className="text-[clamp(2.5rem,6.5vw,4.5rem)] font-extrabold leading-[0.98] tracking-tight">
           Search that trusts the description, not the tags
         </h1>
-        <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="mt-8">
+        <ProfileSummary profile={profile} />
+        <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="mt-6">
           <label htmlFor="q" className="sr-only">Describe the room you want</label>
           <div className="flex flex-col gap-2 rounded-lg border-2 border-ink bg-surface p-2 sm:flex-row sm:items-center">
             <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoComplete="off"
