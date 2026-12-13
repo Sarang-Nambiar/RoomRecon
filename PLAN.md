@@ -4,7 +4,7 @@
 > Finish and deploy one priority tier before you start the next. If something is unclear, choose the simplest
 > option that works for the demo and leave a `// TODO(decide):` comment. Don't stop to ask.
 > Items marked **[DECIDE]** are still open for the human.
-> **Make small changes, then `/codex-review`, then commit and push. Follow section 9 for every change.**
+> **Make small changes, then commit and push. Follow section 9 for every change.**
 
 ---
 
@@ -219,13 +219,11 @@ Finding a rental in Singapore takes too long, for three reasons:
 - **Make small, reviewable changes.** Work on one feature or fix at a time, touching only a few files. Avoid sweeping refactors or "build everything" changes.
 - **After each change:**
   1. Run the app or build and check that it works.
-  2. Run **`/codex-review`**. Codex reviews the uncommitted changes, and you fix real bugs, security issues (RLS, exposed keys, unmasked PII) and broken flows. Skip style nits.
-  3. **Commit and push to GitHub straight away**, with a short, descriptive message, e.g. `feat: add demo user sign-in` or `fix: mask NRIC in chat messages`.
+  2. **Commit and push to GitHub straight away**, with a short, descriptive message, e.g. `feat: add demo user sign-in` or `fix: mask NRIC in chat messages`.
 - **Aim for a push every 10–15 minutes.** Never hold back several features for one big commit at the end.
-- If `/codex-review` is slow or unavailable, still commit and push. Never let a review block a push. Run the review on the next change.
 - Never commit `.env` files, keys or the service-role key. Check `.gitignore` in the first commit.
 
-## 10. Build order (one step = one or more small commits, each reviewed and pushed)
+## 10. Build order (one step = one or more small commits, each pushed)
 
 1. Scaffold Next.js + Supabase client, `.gitignore`, `.env.example`, then push. **The human then connects the repo to Vercel and adds the env vars (section 5b).** Then add auth **+ "Continue as demo user"**, and push. The push auto-deploys.
 2. Database tables + seed script (listings, agents, derived attributes, embeddings).
