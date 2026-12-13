@@ -1,3 +1,10 @@
-export default function PageLoading() {
-  return <p role="status" className="py-10 text-slate">Loading…</p>;
+import HouseLoader from "@/components/HouseLoader";
+
+export default function PageLoading({ label = "Loading" }: { label?: string }) {
+  return (
+    <div role="status" className="flex min-h-[50vh] flex-col items-center justify-center gap-4 py-10">
+      <HouseLoader />
+      <p className="font-medium text-slate">{label}…</p>
+    </div>
+  );
 }

@@ -101,3 +101,27 @@ body {
     animation: none;
   }
 }
+
+/* House loader: the outline draws, holds, then erases while the window lights up. */
+.house-line {
+  stroke-dasharray: 100;
+  animation: house-draw 1.8s ease-in-out infinite;
+}
+.house-window {
+  animation: house-light 1.8s ease-in-out infinite;
+}
+@keyframes house-draw {
+  0% { stroke-dashoffset: 100; }
+  55%, 80% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+@keyframes house-light {
+  0%, 45% { opacity: 0; }
+  60%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-line, .house-window {
+    animation: none;
+  }
+}
