@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import PageLoading from "@/components/PageLoading";
 import SearchPanel from "@/components/SearchPanel";
+import { placeNames } from "@/lib/rules";
 import { getSession } from "@/lib/session";
 
 async function Guard() {
   const { profile } = await getSession();
   if (!profile?.onboarded) redirect("/onboarding");
-  return <SearchPanel />;
+  return <SearchPanel places={placeNames()} />;
 }
 
 export default function Search() {

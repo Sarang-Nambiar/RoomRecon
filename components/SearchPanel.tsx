@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { search, type SearchOutcome } from "@/app/actions/search";
 import ListingCard from "@/components/ListingCard";
+import SearchFilters from "@/components/SearchFilters";
+import { activeFilterCount, NO_FILTERS, type ManualFilters } from "@/lib/filters";
 import PageLoading from "@/components/PageLoading";
 
 const SAMPLES = [
@@ -17,21 +19,27 @@ function understood(o: Extract<SearchOutcome, { kind: "results" }>): string[] {
   return [
     f.room_type?.replace("_", " "),
     f.area && `near ${f.area.join(" or ")}`,
+    f.min_price && `at least $${f.min_price.toLocaleString()}`,
     f.max_price && `up to $${f.max_price.toLocaleString()}`,
+    f.min_bedrooms != null && (f.min_bedrooms === 0 ? "studio" : `${f.min_bedrooms}+ bedrooms`),
     f.cooking_allowed && "cooking allowed",
     f.aircon && "aircon",
     f.owner_staying === false && "owner not staying",
     f.utilities_included && "utilities included",
-    f.move_in && `from ${f.move_in}`,
+    f.move_in && `move in by ${f.move_in}`,
     o.parsed.semantic,
   ].filter((x): x is string => Boolean(x));
 }
 
-export default function SearchPanel() {
+export default function SearchPanel({ places }: { places: string[] }) {
   const [q, setQ] = useState("");
   const [out, setOut] = useState<SearchOutcome | null>(null);
+  const [filters, setFilters] = useState<ManualFilters>(NO_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
   const [pending, start] = useTransition();
-  const run = (text: string, skip = false) => start(async () => setOut(await search(text, skip)));
+  const run = (text: string, skip = false) => start(async () => setOut(await search(text, skip, filters)));
+  const count = activeFilterCount(filters);
+  const canSearch = Boolean(q.trim()) || count > 0;
 
   return (
     <div className="flex flex-col gap-12">
@@ -45,9 +53,19 @@ export default function SearchPanel() {
             <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoComplete="off"
               placeholder="Room near Buona Vista under $1,500, can cook, moving in Feb"
               className="min-w-0 flex-1 bg-transparent px-3 py-3 text-lg placeholder:text-slate/70 focus:outline-none" />
-            <button disabled={pending || !q.trim()} className="btn h-12 px-6">{pending ? "Searching…" : "Search"}</button>
+            <button disabled={pending || !canSearch} className="btn h-12 px-6">{pending ? "Searching…" : "Search"}</button>
           </div>
         </form>
+        <div className="mt-3 flex items-center gap-4">
+          <button type="button" aria-expanded={showFilters} aria-controls="search-filters" onClick={() => setShowFilters((v) => !v)}
+            className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-ink">
+            Filters
+            {count > 0 && <span className="rounded-full bg-ink px-2 text-xs text-paper">{count}</span>}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className={showFilters ? "rotate-180" : ""}><path d="M2 4.5 6 8.5l4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          {count > 0 && <button type="button" onClick={() => setFilters(NO_FILTERS)} className="text-sm font-medium text-slate underline-offset-4 hover:text-ink hover:underline">Clear filters</button>}
+        </div>
+        {showFilters && <SearchFilters f={filters} set={(patch) => setFilters((f) => ({ ...f, ...patch }))} places={places} />}
         <div className="mt-6">
           <p className="text-sm font-medium text-slate">Try one of these</p>
           <ul className="mt-2 flex flex-col">
@@ -67,7 +85,7 @@ export default function SearchPanel() {
         {!pending && out?.kind === "followup" && (
           <div className="max-w-xl rounded-md border border-line border-l-4 border-l-mark bg-surface p-5">
             <p className="text-lg font-semibold">{out.question}</p>
-            <p className="mt-1 text-sm text-slate">Add the answer to your search above, or search without it.</p>
+            <p className="mt-1 text-sm text-slate">Add the answer to your search above or pick filters, or search without it.</p>
             <button onClick={() => run(q, true)} className="btn-quiet mt-4 h-10">Search anyway</button>
           </div>
         )}
