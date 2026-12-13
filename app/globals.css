@@ -19,6 +19,7 @@
   --color-mark: #ffdd33;
   --color-flag: #b92b17;
   --color-ok: #0f6b5c;
+  --color-warn: #8a4b00;
   --font-sans: var(--font-bricolage), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
 }
