@@ -1,22 +1,25 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
+import NavLink from "@/components/NavLink";
+import Wordmark from "@/components/Wordmark";
 
 export default async function Navbar() {
   const { user, profile } = await getSession();
   if (!user) return null;
-  const link = "text-sm font-medium text-emerald-400 transition hover:text-emerald-200";
   return (
-    <header className="sticky top-0 z-30 border-b border-emerald-900 bg-black">
-      <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-        <Link href="/search" className="text-lg font-bold tracking-tight text-emerald-400">RoomRecon</Link>
-        <Link href="/search" className={link}>Search</Link>
-        <Link href="/contracts" className={link}>Contract checker</Link>
-        <Link href="/about" className={link}>About</Link>
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-5 py-3" aria-label="Main">
+        <Wordmark />
+        <div className="order-last flex w-full items-center gap-6 sm:order-none sm:w-auto">
+          <NavLink href="/search">Search</NavLink>
+          <NavLink href="/contracts">Contract checker</NavLink>
+          <NavLink href="/about">About</NavLink>
+        </div>
         <div className="ml-auto flex items-center gap-4">
-          {profile?.is_demo && <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-xs font-semibold text-black">Demo mode</span>}
-          <Link href="/profile" className={link}>{profile?.name ?? "Profile"}</Link>
-          <form action={signOut}><button className={link}>Sign out</button></form>
+          {profile?.is_demo && <span className="rounded-full bg-mark px-2.5 py-0.5 text-xs font-semibold">Demo mode</span>}
+          <Link href="/profile" className="text-sm font-medium hover:underline">{profile?.name ?? "Profile"}</Link>
+          <form action={signOut}><button className="text-sm text-slate hover:text-ink hover:underline">Sign out</button></form>
         </div>
       </nav>
     </header>

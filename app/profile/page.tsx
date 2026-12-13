@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import PageLoading from "@/components/PageLoading";
 import ProfileForm from "@/components/ProfileForm";
 import { getSession } from "@/lib/session";
 
@@ -11,10 +12,14 @@ async function Form() {
 
 export default function Page() {
   return (
-    <main className="mx-auto w-full max-w-6xl p-4">
-      <h1 className="text-2xl font-bold">Your profile</h1>
-      <p className="mb-4 text-zinc-600">Edit anytime. Only these fields are shared with agents.</p>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><Form /></Suspense>
+    <main className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+      <header>
+        <h1 className="text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.05] tracking-tight">Your profile</h1>
+        <p className="mt-4 max-w-sm text-lg text-slate">
+          Edit anytime. Agents see only these six details.
+        </p>
+      </header>
+      <Suspense fallback={<PageLoading />}><Form /></Suspense>
     </main>
   );
 }

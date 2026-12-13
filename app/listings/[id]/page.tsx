@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { MismatchBadge, headerTone } from "@/components/ListingCard";
+import { HighlightedDescription, Station, Tags } from "@/components/Evidence";
+import { MismatchBadge } from "@/components/ListingCard";
+import PageLoading from "@/components/PageLoading";
 import { createClient } from "@/lib/supabase/server";
 import { LISTING_COLUMNS, type Listing } from "@/lib/types";
 
@@ -11,6 +14,7 @@ const LABELS: Record<string, string> = {
   min_lease_months: "Min lease (months)", earliest_move_in: "Earliest move-in",
 };
 const show = (v: unknown) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v).replace("_", " "));
+const initials = (name: string) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -20,53 +24,72 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const l = data as unknown as Listing;
   const agent = l.agents;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-      <div className="flex flex-col gap-4">
-        <div className={`rounded-xl px-5 py-6 text-white ${headerTone(l)}`}>
-          <h1 className="text-2xl font-bold">{l.title}</h1>
-          <p className="mt-1 opacity-90">{l.area}{l.mrt ? ` · ${l.mrt} MRT` : ""} · <b>${l.price.toLocaleString()}/mo</b></p>
+    <>
+      <Link href="/search" className="text-sm font-medium text-slate hover:text-ink hover:underline">Back to search</Link>
+      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div className="max-w-3xl">
+          <h1 className="text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.02] tracking-tight">{l.title}</h1>
+          <div className="mt-3"><Station area={l.area} mrt={l.mrt} /></div>
         </div>
-        <div className="flex flex-wrap gap-1">{l.tags.map((t) => <span key={t} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs">{t}</span>)}</div>
-        {l.mismatches.map((m) => <MismatchBadge key={m.attr + m.tagged} m={m} />)}
-        <section>
-          <h2 className="mb-1 font-semibold">Description</h2>
-          <p className="whitespace-pre-line text-zinc-700">{l.description}</p>
-        </section>
-        <section>
-          <h2 className="mb-2 font-semibold">What the description says</h2>
-          <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-200">
-            {Object.entries(LABELS).map(([k, label]) => {
-              const a = l.derived[k];
-              return (
-                <div key={k} className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-sm">
-                  <dt className="text-zinc-500">{label}</dt>
-                  <dd className="text-right">
-                    {a?.value == null ? <span className="text-zinc-400">Not stated</span> : <b>{show(a.value)}</b>}
-                    {a?.evidence && <span className="block text-xs text-zinc-500">“{a.evidence}”</span>}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </section>
+        <p className="text-4xl font-extrabold tabular-nums">${l.price.toLocaleString()}<span className="text-lg font-normal text-slate">/mo</span></p>
+      </header>
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+        <div className="flex flex-col gap-10">
+          {l.mismatches.length > 0 && (
+            <div className="flex flex-col gap-3">{l.mismatches.map((m) => <MismatchBadge key={m.attr + m.tagged} m={m} />)}</div>
+          )}
+
+          <section>
+            <h2 className="text-xl font-bold">Description</h2>
+            <p className="mt-3 max-w-prose whitespace-pre-line font-serif text-xl leading-relaxed">
+              <HighlightedDescription text={l.description} evidence={Object.values(l.derived).map((a) => a?.evidence)} />
+            </p>
+            <div className="mt-4"><Tags l={l} /></div>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-bold">What the description says</h2>
+            <dl className="mt-3 border-t border-line">
+              {Object.entries(LABELS).map(([k, label]) => {
+                const a = l.derived[k];
+                return (
+                  <div key={k} className="grid gap-x-6 gap-y-1 border-b border-line py-3 sm:grid-cols-[200px_1fr]">
+                    <dt className="text-slate">{label}</dt>
+                    <dd>
+                      {a?.value == null ? <span className="text-slate">Not stated</span> : <b className="font-semibold capitalize">{show(a.value)}</b>}
+                      {a?.evidence && <span className="mt-0.5 block font-serif italic text-slate">“{a.evidence}”</span>}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        </div>
+
+        <aside className="h-fit rounded-md border border-line bg-surface p-5 lg:sticky lg:top-20">
+          <h2 className="text-sm font-medium text-slate">Listed by</h2>
+          {agent && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink font-semibold text-paper" aria-hidden="true">{initials(agent.name)}</span>
+              <div>
+                <p className="font-semibold leading-tight">{agent.name}</p>
+                <p className="text-sm text-slate">{agent.agency}</p>
+              </div>
+            </div>
+          )}
+          {/* TODO(step 6): "Request viewing" button starts the proxy-agent conversation. */}
+          <button disabled className="btn mt-5 w-full">Request viewing (soon)</button>
+        </aside>
       </div>
-      <aside className="h-fit rounded-xl border border-zinc-200 p-4">
-        <h2 className="font-semibold">Agent</h2>
-        {agent && <>
-          <p className="mt-2">{agent.name}</p>
-          <p className="text-sm text-zinc-500">{agent.agency}</p>
-        </>}
-        {/* TODO(step 6): "Request viewing" button starts the proxy-agent conversation. */}
-        <button disabled className="mt-4 w-full rounded-lg bg-zinc-900 px-3 py-2 text-white opacity-50">Request viewing (soon)</button>
-      </aside>
-    </div>
+    </>
   );
 }
 
 export default function ListingPage(props: PageProps<"/listings/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-6xl p-4">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}><Detail params={props.params} /></Suspense>
+    <main className="mx-auto w-full max-w-6xl px-5 py-10">
+      <Suspense fallback={<PageLoading />}><Detail params={props.params} /></Suspense>
     </main>
   );
 }

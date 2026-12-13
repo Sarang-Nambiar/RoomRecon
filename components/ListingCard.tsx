@@ -1,35 +1,42 @@
 import Link from "next/link";
 import type { Listing } from "@/lib/types";
+import { Station, Tags } from "@/components/Evidence";
 
 export function MismatchBadge({ m }: { m: Listing["mismatches"][number] }) {
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-      <b>⚠ Tag mismatch:</b> tagged <i>{m.tagged}</i>, but the description says <i>{m.actual}</i>
-      {m.evidence && <> — “{m.evidence}”</>}
+    <div className="rounded-md border border-flag/40 bg-surface p-3 text-sm">
+      <p className="font-semibold text-flag">The tag contradicts the description</p>
+      <p className="mt-1">
+        Tagged <s className="text-flag">{m.tagged}</s>, but the description says <b>{m.actual}</b>.
+      </p>
+      {m.evidence && <p className="mt-2 font-serif text-base italic leading-snug"><mark className="quote-mark">“{m.evidence}”</mark></p>}
     </div>
   );
 }
 
-// Green header normally; black when a tag contradicts the description.
-export const headerTone = (l: Listing) => (l.mismatches.length ? "bg-zinc-900" : "bg-emerald-700");
-
 export default function ListingCard({ l, why }: { l: Listing; why?: { label: string; evidence: string | null }[] }) {
   return (
-    <Link href={`/listings/${l.id}`} className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition hover:shadow-md">
-      <div className={`flex items-start justify-between gap-3 px-4 py-3 text-white ${headerTone(l)}`}>
-        <h3 className="font-semibold leading-tight">{l.title}</h3>
-        <span className="whitespace-nowrap font-bold">${l.price.toLocaleString()}<span className="text-xs font-normal opacity-80">/mo</span></span>
+    <Link href={`/listings/${l.id}`} className="flex h-full flex-col gap-3 rounded-md border border-line bg-surface p-5 hover:border-ink">
+      <div className="flex items-start justify-between gap-4">
+        <h3 className="text-lg font-semibold leading-snug">{l.title}</h3>
+        <p className="whitespace-nowrap text-xl font-bold tabular-nums">${l.price.toLocaleString()}<span className="text-sm font-normal text-slate">/mo</span></p>
       </div>
-      <div className="flex flex-col gap-2 p-4">
-      <p className="text-sm text-zinc-600">{l.area}{l.mrt ? ` · ${l.mrt} MRT` : ""}</p>
-      <div className="flex flex-wrap gap-1">
-        {l.tags.map((t) => <span key={t} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700">{t}</span>)}
-      </div>
-      {why?.map((w) => (
-        <p key={w.label} className="text-xs text-emerald-800">✓ {w.label}{w.evidence && <span className="text-zinc-500"> — “{w.evidence}”</span>}</p>
-      ))}
+      <Station area={l.area} mrt={l.mrt} />
+      <Tags l={l} />
+      {!!why?.length && (
+        <ul className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
+          {why.map((w) => (
+            <li key={w.label} className="flex gap-2">
+              <svg className="mt-1 shrink-0 text-ok" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span>
+                <span className="font-medium">{w.label}</span>
+                {w.evidence && <span className="block font-serif italic text-slate">“{w.evidence}”</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {l.mismatches.map((m) => <MismatchBadge key={m.attr + m.tagged} m={m} />)}
-      </div>
     </Link>
   );
 }

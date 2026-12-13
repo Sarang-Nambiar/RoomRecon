@@ -10,11 +10,20 @@ const SAMPLES = [
   "Common room in Bukit Batok or Jurong East under $1,000, utilities included, aircon",
 ];
 
-function describe(o: Extract<SearchOutcome, { kind: "results" }>) {
+// What the search understood, as short phrases shown back to the user.
+function understood(o: Extract<SearchOutcome, { kind: "results" }>): string[] {
   const f = o.parsed.filters;
-  return [f.room_type?.replace("_", " "), f.area && `near ${f.area.join(" / ")}`, f.max_price && `≤ $${f.max_price}`,
-    f.cooking_allowed && "cooking", f.aircon && "aircon", f.owner_staying === false && "no owner staying",
-    f.utilities_included && "utilities incl.", f.move_in && `from ${f.move_in}`, o.parsed.semantic].filter(Boolean).join(" · ");
+  return [
+    f.room_type?.replace("_", " "),
+    f.area && `near ${f.area.join(" or ")}`,
+    f.max_price && `up to $${f.max_price.toLocaleString()}`,
+    f.cooking_allowed && "cooking allowed",
+    f.aircon && "aircon",
+    f.owner_staying === false && "owner not staying",
+    f.utilities_included && "utilities included",
+    f.move_in && `from ${f.move_in}`,
+    o.parsed.semantic,
+  ].filter((x): x is string => Boolean(x));
 }
 
 export default function SearchPanel() {
@@ -24,43 +33,65 @@ export default function SearchPanel() {
   const run = (text: string, skip = false) => start(async () => setOut(await search(text, skip)));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Search that trusts the description, not the tags</h1>
-        <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} placeholder="e.g. room near Buona Vista under $1,500, can cook, moving in Feb, 12 months"
-            className="flex-1 rounded-xl border border-zinc-300 px-4 py-3 shadow-sm" />
-          <button disabled={pending || !q.trim()} className="rounded-xl bg-zinc-900 px-5 py-3 text-white disabled:opacity-50">{pending ? "Searching…" : "Search"}</button>
+    <div className="flex flex-col gap-12">
+      <div className="max-w-3xl">
+        <h1 className="text-[clamp(2.5rem,6.5vw,4.5rem)] font-extrabold leading-[0.98] tracking-tight">
+          Search that trusts the description, not the tags
+        </h1>
+        <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="mt-8">
+          <label htmlFor="q" className="sr-only">Describe the room you want</label>
+          <div className="flex flex-col gap-2 rounded-lg border-2 border-ink bg-surface p-2 sm:flex-row sm:items-center">
+            <input id="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoComplete="off"
+              placeholder="Room near Buona Vista under $1,500, can cook, moving in Feb"
+              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-lg placeholder:text-slate/70 focus:outline-none" />
+            <button disabled={pending || !q.trim()} className="btn h-12 px-6">{pending ? "Searching…" : "Search"}</button>
+          </div>
         </form>
-        <div className="flex flex-col gap-1 text-left text-sm">
-          <span className="text-zinc-500">Try:</span>
-          {SAMPLES.map((s) => (
-            <button key={s} type="button" onClick={() => { setQ(s); run(s); }} className="rounded-lg bg-zinc-100 px-3 py-1.5 text-left text-zinc-700 hover:bg-zinc-200">{s}</button>
-          ))}
+        <div className="mt-6">
+          <p className="text-sm font-medium text-slate">Try one of these</p>
+          <ul className="mt-2 flex flex-col">
+            {SAMPLES.map((s) => (
+              <li key={s}>
+                <button type="button" onClick={() => { setQ(s); run(s); }}
+                  className="w-full border-l-2 border-line py-1.5 pl-3 text-left hover:border-mark hover:bg-surface hover:underline">{s}</button>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
-      {out?.kind === "error" && <p className="text-center text-red-600">{out.message}</p>}
-      {out?.kind === "followup" && (
-        <div className="mx-auto max-w-2xl rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-          <p className="font-medium">{out.question}</p>
-          <p className="text-sm text-zinc-500">Add the answer to your search above, or</p>
-          <button onClick={() => run(q, true)} className="mt-2 rounded-lg bg-zinc-900 px-3 py-1.5 text-sm text-white">Search anyway</button>
-        </div>
-      )}
-      {out?.kind === "results" && (
-        <section>
-          <p className="mb-3 text-sm text-zinc-600">{out.results.length} result{out.results.length === 1 ? "" : "s"}{describe(out) && <> for <b>{describe(out)}</b></>}</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {out.results.map((r) => (
-              <div key={r.listing.id} className="flex flex-col gap-1">
-                <ListingCard l={r.listing} why={r.why} />
-                {r.notes.map((n) => <p key={n} className="px-1 text-xs text-zinc-600">ℹ {n}</p>)}
-              </div>
-            ))}
+      <div aria-live="polite">
+        {pending && <p className="text-slate">Reading descriptions…</p>}
+        {!pending && out?.kind === "error" && <p role="alert" className="font-medium text-flag">{out.message}</p>}
+        {!pending && out?.kind === "followup" && (
+          <div className="max-w-xl rounded-md border border-line border-l-4 border-l-mark bg-surface p-5">
+            <p className="text-lg font-semibold">{out.question}</p>
+            <p className="mt-1 text-sm text-slate">Add the answer to your search above, or search without it.</p>
+            <button onClick={() => run(q, true)} className="btn-quiet mt-4 h-10">Search anyway</button>
           </div>
-        </section>
-      )}
+        )}
+        {!pending && out?.kind === "results" && (
+          <section aria-label="Results">
+            <h2 className="text-2xl font-bold tracking-tight">
+              {out.results.length ? `${out.results.length} listing${out.results.length === 1 ? "" : "s"} found` : "No listings match"}
+            </h2>
+            {understood(out).length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label="What we searched for">
+                {understood(out).map((u) => <li key={u} className="rounded-full bg-ink px-3 py-1 text-sm text-paper">{u}</li>)}
+              </ul>
+            )}
+            {!out.results.length && <p className="mt-3 max-w-md text-slate">Try a higher budget or a wider area.</p>}
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {out.results.map((r) => (
+                <div key={r.listing.id} className="flex flex-col gap-2">
+                  <ListingCard l={r.listing} why={r.why} />
+                  {r.notes.map((n) => <p key={n} className="px-1 text-sm text-slate">{n}</p>)}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
