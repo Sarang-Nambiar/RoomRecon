@@ -29,12 +29,21 @@ A search runs in three stages: rules, then a parallel model step, then one datab
 | Budget | "under $1,500", "$1.8k", "between $2000 and $3500", "at least $900" |
 | Area or MRT | Any place name found in the seed listings, so "Bukit Batok or Jurong East" gives two |
 | Room type | "common room", "master room", "whole unit" |
+| Bedrooms | "3 bedroom", "2BR", "studio" (HDB "4-room" is ignored, it counts the living room) |
 | House rules | "can cook", "aircon", "no owner staying", "utilities included", "visitors allowed" |
 | Move-in | "moving in Feb", "from 15 March", "now" (a month means the next time it comes around) |
 
 Negations like "no cooking" are consumed without setting a filter. Words the rules don't use ("quiet", "pet friendly", "swimming pool") become the **leftover words**.
 
 If there is no budget, no area and no room type, search returns one follow-up question instead of results ("What's your budget, and which area or MRT station?"). The user can press *Search anyway*.
+
+### Filters set by hand
+
+The Filters button under the search box exposes every hard filter without typing: monthly budget, available-by date, type of unit, bedrooms (1+ to 4+), MRT stations and areas (with line colors), and must-haves (cooking, aircon, owner not staying, utilities, visitors). They are sent with the query and validated on the server (`ManualSchema` in `lib/search.ts`).
+
+Where a typed query and a filter both set the same thing, **the filter wins**. A search can be filters only: the box may stay empty, and the filters become the text the results are ranked against. Choosing any filter also skips the follow-up question, since the user has said what they want.
+
+**Bedrooms** is read only from explicit wording, in `scripts/extract.ts`, the bedrooms migration and `lib/rules.ts`, which all use the same pattern. Listings that don't state a count stay in the results, like every other attribute.
 
 ## 2. The model step (`lib/search.ts`)
 
@@ -68,6 +77,6 @@ The chips above the results are the parsed filters plus the soft phrase, so the 
 ## Adding a filter
 
 1. Add the field to `HardFilters` and a pattern in `parseHard` (`lib/rules.ts`).
-2. Add the condition to a new migration of `search_listings_ranked`. Treat a missing derived value as a pass.
+2. Add the condition to a new migration of `search_listings_ranked`, and a control in `components/SearchFilters.tsx` plus the field in `lib/filters.ts` and `ManualSchema`. Treat a missing derived value as a pass.
 3. If the attribute isn't extracted yet, add it to `scripts/extract.ts`, re-run it, and re-seed.
 4. Add a line to `understood()` in `components/SearchPanel.tsx` so it shows as a chip, and to `explain()` for the tick.
