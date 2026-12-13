@@ -37,6 +37,26 @@ body {
   outline-offset: 2px;
 }
 
+/* Tailwind's reset leaves buttons with the default arrow. Anything clickable shows the pointer. */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]),
+label:has(input[type="file"]),
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"],
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 ::selection {
   background: var(--color-mark);
   color: var(--color-ink);
