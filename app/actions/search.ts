@@ -23,9 +23,9 @@ export async function search(query: string, skipFollowUp = false): Promise<Searc
   recent.set(user.id, [...hits, now]);
 
   try {
-    const parsed = await parseQuery(text);
+    const parsed = parseQuery(text);
     if (parsed.follow_up && !skipFollowUp) return { kind: "followup", question: parsed.follow_up };
-    return { kind: "results", parsed, results: await runSearch(supabase, parsed) };
+    return { kind: "results", ...(await runSearch(supabase, text, parsed)) };
   } catch (e) {
     console.error("search failed", e);
     return { kind: "error", message: "Search failed. Please try again." };

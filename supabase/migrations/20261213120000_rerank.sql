@@ -1,0 +1,51 @@
+-- Two-stage search: hard filters + raw-query similarity pick a candidate pool, then the pool is
+-- reranked by blending in similarity to the LLM's soft preferences. Returns full rows (no embedding)
+-- so the app needs one round trip. search_listings is kept so older deploys keep working.
+create or replace function public.search_listings_ranked(
+  filters jsonb,
+  q extensions.vector(1536),
+  q_soft extensions.vector(1536) default null,
+  k int default 12,
+  pool int default 24,
+  soft_weight float default 0.6
+)
+returns table (
+  id uuid, title text, price int, area text, mrt text, tags text[], description text,
+  derived jsonb, mismatches jsonb, agent_id uuid,
+  similarity float, query_similarity float, soft_similarity float
+)
+language sql stable set search_path = public, extensions as $$
+  with candidates as (
+    select l.*,
+           case when l.embedding is null then null else 1 - (l.embedding <=> q) end as qs,
+           case when q_soft is null or l.embedding is null then null else 1 - (l.embedding <=> q_soft) end as ss
+    from public.listings l
+    where (filters->>'max_price' is null or l.price <= (filters->>'max_price')::int)
+      and (filters->>'min_price' is null or l.price >= (filters->>'min_price')::int)
+      and (filters->'area' is null or exists (
+             select 1 from jsonb_array_elements_text(filters->'area') a
+             where l.area ilike '%' || a || '%' or l.mrt ilike '%' || a || '%'))
+      and (filters->>'room_type' is null or l.derived->'room_type'->>'value' is null
+           or l.derived->'room_type'->>'value' = filters->>'room_type')
+      and (filters->>'cooking_allowed' is null or l.derived->'cooking_allowed'->>'value' is null
+           or l.derived->'cooking_allowed'->>'value' = filters->>'cooking_allowed')
+      and (filters->>'owner_staying' is null or l.derived->'owner_staying'->>'value' is null
+           or l.derived->'owner_staying'->>'value' = filters->>'owner_staying')
+      and (filters->>'aircon' is null or l.derived->'aircon'->>'value' is null
+           or l.derived->'aircon'->>'value' = filters->>'aircon')
+      and (filters->>'utilities_included' is null or l.derived->'utilities_included'->>'value' is null
+           or l.derived->'utilities_included'->>'value' = filters->>'utilities_included')
+      and (filters->>'visitors_allowed' is null or l.derived->'visitors_allowed'->>'value' is null
+           or l.derived->'visitors_allowed'->>'value' = filters->>'visitors_allowed')
+      and (filters->>'move_in' is null or l.derived->'earliest_move_in'->>'value' is null
+           or (l.derived->'earliest_move_in'->>'value')::date <= (filters->>'move_in')::date)
+    order by l.embedding <=> q nulls last, l.price
+    limit pool
+  )
+  select c.id, c.title, c.price, c.area, c.mrt, c.tags, c.description, c.derived, c.mismatches, c.agent_id,
+         case when c.ss is null then c.qs else (1 - soft_weight) * c.qs + soft_weight * c.ss end as similarity,
+         c.qs as query_similarity, c.ss as soft_similarity
+  from candidates c
+  order by similarity desc nulls last, c.price
+  limit k;
+$$;

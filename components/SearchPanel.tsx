@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { search, type SearchOutcome } from "@/app/actions/search";
 import ListingCard from "@/components/ListingCard";
+import PageLoading from "@/components/PageLoading";
 
 const SAMPLES = [
   "Common room near Buona Vista under $1,500, can cook, aircon, moving in Feb, 12 months",
@@ -61,7 +62,7 @@ export default function SearchPanel() {
       </div>
 
       <div aria-live="polite">
-        {pending && <p className="text-slate">Reading descriptions…</p>}
+        {pending && <PageLoading label="Reading descriptions" />}
         {!pending && out?.kind === "error" && <p role="alert" className="font-medium text-flag">{out.message}</p>}
         {!pending && out?.kind === "followup" && (
           <div className="max-w-xl rounded-md border border-line border-l-4 border-l-mark bg-surface p-5">

@@ -6,11 +6,13 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const apiKey = process.env.OPENAI_API_KEY;
-if (!apiKey) throw new Error("Missing OPENAI_API_KEY");
-const chat = process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
-const embed = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
-const openai = new OpenAI({ apiKey });
+// Everything goes through OpenRouter (same setup as lib/llm.ts). Accepts OPENROUTER_API_KEY, or an OpenRouter key in OPENAI_API_KEY.
+const apiKey = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
+if (!apiKey) throw new Error("Missing OPENROUTER_API_KEY");
+const chat = process.env.OPENROUTER_CHAT_MODEL || "meta/muse-ember-1.1:free";
+const embedName = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
+const embed = embedName.includes("/") ? embedName : `openai/${embedName}`;
+const openai = new OpenAI({ apiKey, baseURL: "https://openrouter.ai/api/v1" });
 
 const attr = <T extends z.ZodTypeAny>(t: T) =>
   z.object({ value: t.nullable(), evidence: z.string().nullable() });
@@ -70,11 +72,14 @@ async function chat_(l: Listing) {
   const r = await openai.chat.completions.create({
     model: chat,
     response_format: { type: "json_object" },
+    max_tokens: 2000,
+    // Reasoning model: keep reasoning short and out of the reply so the JSON fits.
+    reasoning: { effort: "low", exclude: true },
     messages: [
       { role: "system", content: SYSTEM },
       { role: "user", content: `<listing>\n${l.description}\n</listing>` },
     ],
-  });
+  } as OpenAI.ChatCompletionCreateParamsNonStreaming);
   const raw = JSON.parse(r.choices[0].message.content ?? "{}");
   // Normalise sloppy model output: missing/null/bare values -> {value, evidence}.
   for (const k of Object.keys(Derived.shape)) {

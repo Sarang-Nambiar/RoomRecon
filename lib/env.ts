@@ -6,5 +6,10 @@ export function requireEnv(name: string): string {
 }
 
 // Non-secret defaults for model names only.
-export const chatModel = () => process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
-export const embedModel = () => process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
+// Chat and embeddings both run through OpenRouter.
+export const chatModel = () => process.env.OPENROUTER_CHAT_MODEL || "meta/muse-ember-1.1:free";
+// Same model the listing vectors were built with, addressed through OpenRouter's "provider/model" naming.
+export const embedModel = () => {
+  const m = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
+  return m.includes("/") ? m : `openai/${m}`;
+};
